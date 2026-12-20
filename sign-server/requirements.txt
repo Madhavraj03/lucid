@@ -1,0 +1,17 @@
+# Tested on Python 3.10 (macOS, CPU)
+torch==2.14.1
+pytorch-lightning==2.6.6
+omegaconf
+hydra-core
+timm
+transformers
+torchvision
+pytorchvideo
+mediapipe==0.10.21        # newer versions dropped the Holistic solution OpenHands was trained with
+opencv-python-headless<4.11
+numpy<2
+pandas
+scikit-learn
+natsort
+h5py
+remotezip                 # only for pulling test videos out of the INCLUDE zips

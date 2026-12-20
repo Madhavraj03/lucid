@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lucid · ISL sign test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/holistic.js" crossorigin="anonymous"></script>
+<style>
+  :root { --bg:#fbfaf6; --card:#fff; --ink:#1d2b24; --muted:#66746d; --line:#e3e8e4; --green:#4f8a6a; --soft:#e6f0ea; --amber:#c98a2b; --red:#b8513f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:baseline; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { font-size:19px; margin:0; } header span { color:var(--muted); font-size:14px; }
+  main { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr); gap:18px; padding:18px 22px; max-width:1300px; margin:0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .stage { position:relative; background:#111; border-radius:12px; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
+  .stage canvas { width:100%; height:100%; object-fit:contain; }
+  .stage .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:88px; font-weight:800; text-shadow:0 4px 20px rgba(0,0,0,.6); pointer-events:none; }
+  .stage .msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#ddd; text-align:center; padding:30px; font-size:16px; }
+  .stage .rec { position:absolute; top:12px; left:12px; background:var(--red); color:#fff; font-weight:700; font-size:13px; padding:3px 10px; border-radius:20px; display:none; }
+  .stage .caption { position:absolute; left:0; right:0; bottom:0; padding:14px 18px; background:linear-gradient(transparent, rgba(0,0,0,.75)); color:#fff; font-size:26px; font-weight:700; min-height:64px; display:none; }
+  .stage .caption .guess { color:#bbb; font-weight:500; font-size:20px; margin-left:8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .status { display:flex; gap:14px; font-size:13px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#ccc; margin-right:5px; vertical-align:0; }
+  .dot.on { background:var(--green); }
+  button, select, input[type=file] { font:inherit; }
+  button { border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--green); border-color:var(--green); color:#fff; font-weight:650; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:12px; }
+  .tabs button { border:0; border-radius:0; padding:9px; }
+  .tabs button[aria-selected=true] { background:var(--green); color:#fff; font-weight:650; }
+  .big { width:100%; padding:14px; font-size:17px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:14px 0 8px; }
+  .result { display:grid; grid-template-columns:130px 1fr 46px; gap:8px; align-items:center; margin:5px 0; font-size:15px; }
+  .result .bar { height:10px; background:#eef1ee; border-radius:5px; overflow:hidden; }
+  .result .bar div { height:100%; background:var(--green); }
+  .result.first { font-weight:700; font-size:17px; }
+  .result .p { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px; }
+  .hint { color:var(--muted); font-size:13px; }
+  .signs { max-height:220px; overflow:auto; display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .signs span { background:var(--soft); border-radius:6px; padding:2px 8px; font-size:13px; }
+  input[type=search] { width:100%; padding:8px 10px; border:1.5px solid var(--line); border-radius:10px; font:inherit; }
+  .history { font-size:14px; } .history li { margin:2px 0; }
+  .err { color:var(--red); font-size:14px; }
+  label.inline { display:flex; gap:6px; align-items:center; font-size:14px; }
+</style>
+</head>
+<body>
+<header><h1>Lucid · ISL sign test</h1><span>Indian Sign Language, 263 signs · AI4Bharat OpenHands SL-GCN + MediaPipe Holistic</span></header>
+<main>
+  <section class="card">
+    <div class="stage">
+      <canvas id="canvas" width="640" height="480"></canvas>
+      <div class="msg" id="msg">Click <b>&nbsp;Start webcam&nbsp;</b> or choose a video file.</div>
+      <div class="overlay" id="countdown"></div>
+      <div class="rec" id="recBadge">● REC</div>
+      <div class="caption" id="caption"><span id="captionText"></span><span class="guess" id="captionGuess"></span></div>
+    </div>
+    <video id="video" playsinline muted style="position:absolute;left:-9999px;width:320px;height:240px;opacity:0"></video>
+    <div class="row">
+      <button id="startCam" class="primary">Start webcam</button>
+      <label class="inline">or video file <input type="file" id="file" accept="video/*" /></label>
+      <label class="inline">Tracking
+        <select id="complexity"><option value="1" selected>Fast</option><option value="2">Accurate (slower)</option></select>
+      </label>
+      <label class="inline"><input type="checkbox" id="mirror" checked /> Mirror view</label>
+    </div>
+    <div class="status">
+      <span><span class="dot" id="dotBody"></span>Body</span>
+      <span><span class="dot" id="dotLeft"></span>Left hand</span>
+      <span><span class="dot" id="dotRight"></span>Right hand</span>
+      <span id="fps">– fps</span>
+      <span id="server">server: checking…</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabRecord" aria-selected="true">Record one sign</button>
+      <button role="tab" id="tabLive" aria-selected="false">Live captions</button>
+    </div>
+
+    <div id="panelRecord">
+      <button id="record" class="primary big" disabled>Record a sign</button>
+      <div class="row">
+        <label class="inline">Length
+          <select id="duration"><option value="2">2 s</option><option value="3" selected>3 s</option><option value="4">4 s</option></select>
+        </label>
+        <span class="hint">3-2-1 countdown, then sign once with your hands starting and ending at rest.</span>
+      </div>
+      <div id="results"></div>
+      <h2>History</h2>
+      <ol class="history" id="history"></ol>
+    </div>
+
+    <div id="panelLive" hidden>
+      <button id="live" class="primary big" disabled>Start live captions</button>
+      <div class="row">
+        <label class="inline">Show a word at ≥ <select id="threshold"><option value="0.8">80%</option><option value="0.9" selected>90%</option><option value="0.95">95%</option></select> confidence</label>
+        <button id="clearCaption">Clear</button>
+      </div>
+      <p class="hint">Keeps the last 2 seconds and checks twice a second. A word appears once it wins two checks in a row, which filters out noise between signs.</p>
+      <div id="liveTop"></div>
+    </div>
+
+    <h2>Signs it knows (263)</h2>
+    <input type="search" id="search" placeholder="Search signs, e.g. thank, doctor, good…" />
+    <div class="signs" id="signs"></div>
+    <p class="hint">Tips: sit back so your head, shoulders and both hands are in view. Use good light and a plain background. Try greetings first: <i>Thank you, Good morning, Good night, Hello, How are you</i>.</p>
+    <p class="err" id="err"></p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+const err = (m) => { $("err").textContent = m || ""; };
+
+// ---------- landmarks → (75, 2) like OpenHands: 33 body + 21 left + 21 right ----------
+const pts = (lm, n) => lm ? lm.map((p) => [p.x, p.y]) : Array.from({ length: n }, () => [0, 0]);
+const toFrame = (r) => [...pts(r.poseLandmarks?.slice(0, 33), 33), ...pts(r.leftHandLandmarks, 21), ...pts(r.rightHandLandmarks, 21)];
+
+// ---------- drawing ----------
+const HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const ARMS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24]];
+function drawLines(lm, edges, color, w) {
+  if (!lm) return;
+  ctx.strokeStyle = color; ctx.lineWidth = w;
+  for (const [a, b] of edges) {
+    if (!lm[a] || !lm[b]) continue;
+    ctx.beginPath(); ctx.moveTo(lm[a].x * canvas.width, lm[a].y * canvas.height); ctx.lineTo(lm[b].x * canvas.width, lm[b].y * canvas.height); ctx.stroke();
+  }
+  ctx.fillStyle = color;
+  for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * canvas.width, p.y * canvas.height, w + 1, 0, 7); ctx.fill(); }
+}
+function draw(r) {
+  canvas.width = r.image.width; canvas.height = r.image.height;
+  ctx.save();
+  if ($("mirror").checked && source === "cam") { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(r.image, 0, 0, canvas.width, canvas.height);
+  drawLines(r.poseLandmarks, ARMS, "rgba(255,255,255,.8)", 3);
+  drawLines(r.leftHandLandmarks, HAND, "#7ee0a8", 2);
+  drawLines(r.rightHandLandmarks, HAND, "#ffc86b", 2);
+  ctx.restore();
+}
+
+// ---------- MediaPipe Holistic ----------
+let holistic = null, source = null, running = false, warmed = false, frames = [], lastT = 0, fpsEMA = 0;
+let onFrame = null; // set by recorder / live captions
+function makeHolistic() {
+  holistic = new Holistic({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/${f}` });
+  holistic.setOptions({ modelComplexity: +$("complexity").value, smoothLandmarks: true, refineFaceLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  holistic.onResults((r) => {
+    const now = performance.now();
+    if (lastT) fpsEMA = fpsEMA ? fpsEMA * 0.9 + (1000 / (now - lastT)) * 0.1 : 1000 / (now - lastT);
+    lastT = now;
+    $("fps").textContent = `${fpsEMA.toFixed(0)} fps`;
+    $("dotBody").classList.toggle("on", !!r.poseLandmarks);
+    $("dotLeft").classList.toggle("on", !!r.leftHandLandmarks);
+    $("dotRight").classList.toggle("on", !!r.rightHandLandmarks);
+    draw(r);
+    const f = { kps: toFrame(r), t: now, hands: !!(r.leftHandLandmarks || r.rightHandLandmarks) };
+    if (onFrame) onFrame(f);
+    liveFeed(f);
+  });
+}
+$("complexity").addEventListener("change", () => holistic && holistic.setOptions({ modelComplexity: +$("complexity").value }));
+
+async function loop() {
+  if (!running) return;
+  if (video.readyState >= 2 && !video.paused && !video.ended) {
+    try { await holistic.send({ image: video }); } catch (e) { err("Tracking error: " + e.message); }
+  }
+  requestAnimationFrame(loop);
+}
+async function ready() {
+  $("msg").style.display = "none";
+  if (!warmed) { $("server").textContent += " · loading tracker…"; await holistic.send({ image: video }); warmed = true; $("server").textContent = $("server").textContent.replace(" · loading tracker…", ""); }
+  $("record").disabled = false; $("live").disabled = false;
+  if (!running) { running = true; loop(); }
+}
+
+$("startCam").addEventListener("click", async () => {
+  err("");
+  try {
+    if (!holistic) makeHolistic();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream; source = "cam";
+    await video.play(); ready();
+    $("startCam").textContent = "Webcam on"; $("startCam").disabled = true;
+  } catch (e) { err("Couldn't start the webcam: " + e.message + ". Allow camera access in the browser and try again."); }
+});
+
+async function useVideo(url) {
+  if (!holistic) makeHolistic();
+  if (video.srcObject) { video.srcObject.getTracks().forEach((t) => t.stop()); video.srcObject = null; $("startCam").disabled = false; $("startCam").textContent = "Start webcam"; }
+  source = "file"; video.src = url; video.loop = false;
+  await new Promise((r) => (video.onloadeddata = r));
+  ready();
+}
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) useVideo(URL.createObjectURL(f)); });
+
+// ---------- server ----------
+async function predict(fs, top = 5) {
+  const res = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ frames: fs.map((f) => f.kps), t: fs.map((f) => f.t), top }) });
+  const j = await res.json();
+  if (!res.ok) throw new Error(j.error || res.statusText);
+  return j;
+}
+fetch("/signs").then((r) => r.json()).then(({ signs }) => {
+  $("server").textContent = "server: ready ✓";
+  const box = $("signs");
+  const render = (q) => { box.textContent = ""; signs.filter((s) => s.toLowerCase().includes(q.toLowerCase())).forEach((s) => box.append(Object.assign(document.createElement("span"), { textContent: s }))); };
+  render(""); $("search").addEventListener("input", (e) => render(e.target.value));
+}).catch(() => { $("server").textContent = "server: not reachable ✗"; err("Start the server: see sign-server/README.md"); });
+
+function showResults(el, top) {
+  el.textContent = "";
+  top.forEach(([sign, p], i) => {
+    const row = document.createElement("div"); row.className = "result" + (i === 0 ? " first" : "");
+    row.innerHTML = `<span></span><div class="bar"><div style="width:${(p * 100).toFixed(1)}%"></div></div><span class="p">${(p * 100).toFixed(0)}%</span>`;
+    row.firstChild.textContent = sign; el.append(row);
+  });
+}
+
+// Seek through a video file frame by frame (25 fps) and track each frame.
+async function processFileFrames() {
+  running = false; // pause the play loop while we step manually
+  video.pause();
+  const out = [], step = 1 / 25;
+  onFrame = (f) => out.push(f);
+  const grab = document.createElement("canvas");
+  grab.width = video.videoWidth; grab.height = video.videoHeight;
+  const g = grab.getContext("2d");
+  for (let t = 0; t < video.duration; t += step) {
+    await new Promise((r) => { video.onseeked = r; video.currentTime = t; });
+    // wait until the decoded frame for this time is actually presented
+    if (video.requestVideoFrameCallback) await Promise.race([new Promise((r) => video.requestVideoFrameCallback(r)), sleep(120)]);
+    g.drawImage(video, 0, 0, grab.width, grab.height);
+    const before = out.length;
+    await holistic.send({ image: grab });
+    if (out.length > before) out[out.length - 1].t = t * 1000; // video time, not wall-clock
+  }
+  onFrame = null;
+  running = true; loop();
+  return out;
+}
+
+// ---------- Record one sign ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+$("record").addEventListener("click", async () => {
+  err(""); $("record").disabled = true;
+  const clip = [];
+  if (source === "file") {
+    // Video files: step through at 25 fps so slow tracking can't drop frames.
+    $("recBadge").style.display = "block";
+    clip.push(...(await processFileFrames()));
+    window.__lastClip = clip; // for debugging
+    $("recBadge").style.display = "none";
+  } else {
+    for (const n of [3, 2, 1]) { $("countdown").textContent = n; await sleep(800); }
+    $("countdown").textContent = ""; $("recBadge").style.display = "block";
+    onFrame = (f) => clip.push(f);
+    await sleep(+$("duration").value * 1000);
+    onFrame = null; $("recBadge").style.display = "none";
+  }
+  try {
+    const withHands = clip.filter((f) => f.hands).length;
+    if (clip.length < 8) throw new Error("Too few frames captured — is the camera running?");
+    if (withHands < clip.length * 0.3) throw new Error("Hands were visible in only " + Math.round(100 * withHands / clip.length) + "% of frames. Move back so both hands are in view.");
+    const r = await predict(clip, 5);
+    showResults($("results"), r.top);
+    const li = document.createElement("li");
+    li.textContent = `${r.top[0][0]} (${Math.round(r.top[0][1] * 100)}%) · ${clip.length} frames`;
+    $("history").prepend(li);
+  } catch (e) { err(e.message); }
+  $("record").disabled = false;
+});
+
+// ---------- Live captions ----------
+let live = false, buffer = [], lastCheck = 0, lastWinner = null, lastEmitted = null, pending = false;
+const WINDOW_MS = 2000, STEP_MS = 500;
+function liveFeed(f) {
+  if (!live) return;
+  buffer.push(f);
+  while (buffer.length && f.t - buffer[0].t > WINDOW_MS) buffer.shift();
+  if (pending || f.t - lastCheck < STEP_MS || buffer.length < 8) return;
+  lastCheck = f.t;
+  if (buffer.filter((x) => x.hands).length < buffer.length * 0.5) { lastWinner = null; $("captionGuess").textContent = ""; return; }
+  pending = true;
+  predict(buffer.slice(), 3).then((r) => {
+    showResults($("liveTop"), r.top);
+    const [sign, p] = r.top[0];
+    $("captionGuess").textContent = p >= 0.5 ? `(${sign}?)` : "";
+    const th = +$("threshold").value;
+    if (p >= th && sign === lastWinner && sign !== lastEmitted) {
+      $("captionText").textContent = ($("captionText").textContent + " " + sign).trim().split(" ").slice(-12).join(" ");
+      lastEmitted = sign;
+    }
+    lastWinner = p >= th ? sign : null;
+  }).catch((e) => err(e.message)).finally(() => (pending = false));
+}
+$("live").addEventListener("click", () => {
+  live = !live;
+  $("live").textContent = live ? "Stop live captions" : "Start live captions";
+  $("caption").style.display = live ? "block" : "none";
+  buffer = []; lastWinner = null; lastEmitted = null;
+  if (live && source === "file") { video.currentTime = 0; video.play(); }
+});
+$("clearCaption").addEventListener("click", () => { $("captionText").textContent = ""; lastEmitted = null; });
+
+// ---------- tabs ----------
+for (const [tab, panel] of [["tabRecord", "panelRecord"], ["tabLive", "panelLive"]]) {
+  $(tab).addEventListener("click", () => {
+    for (const [t, p] of [["tabRecord", "panelRecord"], ["tabLive", "panelLive"]]) { $(t).setAttribute("aria-selected", t === tab); $(p).hidden = p !== panel; }
+  });
+}
+
+// ?video=name loads a server-side test video (handy for testing without a camera)
+const qv = new URLSearchParams(location.search).get("video");
+if (qv) useVideo("/video/" + encodeURIComponent(qv));
+</script>
+</body>
+</html>

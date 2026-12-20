@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lucid · Sign captions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/holistic.js" crossorigin="anonymous"></script>
+<style>
+  :root { --bg:#fbfaf6; --card:#fff; --ink:#1d2b24; --muted:#66746d; --line:#e3e8e4; --green:#4f8a6a; --soft:#e6f0ea; --red:#b8513f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:baseline; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); background:#fff; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; } header span { color:var(--muted); font-size:14px; }
+  header a { margin-left:auto; color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr); gap:18px; padding:18px 22px; max-width:1400px; margin:0 auto; }
+  @media (max-width: 950px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .steps { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .step { font-size:13px; padding:4px 10px; border-radius:20px; background:#eef1ee; color:var(--muted); }
+  .step.on { background:var(--green); color:#fff; font-weight:600; }
+  .step.done { background:var(--soft); color:var(--green); }
+  .stage { position:relative; background:#111; border-radius:12px; overflow:hidden; min-height:280px; display:flex; align-items:center; justify-content:center; }
+  #preview { display:block; max-width:100%; cursor:crosshair; }
+  .msg { color:#ddd; text-align:center; padding:40px 30px; font-size:16px; line-height:1.6; }
+  .hintbar { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.72); color:#fff; padding:6px 14px; border-radius:20px; font-size:14px; pointer-events:none; white-space:nowrap; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  button, select { font:inherit; }
+  button { border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--green); border-color:var(--green); color:#fff; font-weight:650; }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { display:flex; gap:14px; font-size:13px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#ccc; margin-right:5px; }
+  .dot.on { background:var(--green); }
+  label.inline { display:flex; gap:6px; align-items:center; font-size:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:16px 0 8px; }
+  #captionBox { background:#111; color:#fff; border-radius:12px; padding:16px 18px; min-height:120px; }
+  #captionBox .live { font-size:30px; font-weight:750; line-height:1.3; }
+  #captionBox .guess { color:#9aa; font-size:20px; margin-top:6px; min-height:28px; }
+  #captionBox .state { color:#7ee0a8; font-size:13px; margin-bottom:6px; }
+  .transcript { max-height:260px; overflow:auto; font-size:14px; }
+  .transcript div { padding:3px 0; border-bottom:1px solid #f0f2f0; }
+  .transcript time { color:var(--muted); font-variant-numeric:tabular-nums; margin-right:8px; font-size:12px; }
+  .hint { color:var(--muted); font-size:13px; }
+  .err { color:var(--red); font-size:14px; }
+  .signs { max-height:160px; overflow:auto; display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .signs span { background:var(--soft); border-radius:6px; padding:2px 8px; font-size:13px; }
+  input[type=search] { width:100%; padding:8px 10px; border:1.5px solid var(--line); border-radius:10px; font:inherit; }
+  .result { display:grid; grid-template-columns:130px 1fr 40px; gap:8px; align-items:center; margin:4px 0; font-size:14px; }
+  .result .bar { height:8px; background:#eef1ee; border-radius:4px; overflow:hidden; }
+  .result .bar div { height:100%; background:var(--green); }
+  .result .p { text-align:right; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lucid · Sign captions</h1>
+  <span>Live captions for someone signing Indian Sign Language on a video call or video</span>
+  <a href="/test">webcam test page →</a>
+</header>
+<main>
+  <section class="card">
+    <div class="steps">
+      <span class="step on" id="s1">1 · Share the call</span>
+      <span class="step" id="s2">2 · Draw a box around the signer</span>
+      <span class="step" id="s3">3 · Read captions</span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="msg" id="msg">
+        Join your Google Meet / Zoom / Teams call in another tab or app,<br>then click <b>Share screen</b> and pick that tab or window.
+      </div>
+      <canvas id="preview" hidden></canvas>
+      <div class="hintbar" id="hintbar" hidden>Drag a box around the person who is signing</div>
+    </div>
+    <div class="row">
+      <button id="share" class="primary">Share screen</button>
+      <button id="reselect" disabled>Redraw box</button>
+      <button id="stop" disabled>Stop</button>
+      <label class="inline">Tracking
+        <select id="complexity"><option value="1" selected>Fast</option><option value="2">Accurate (slower)</option></select>
+      </label>
+    </div>
+    <div class="status">
+      <span><span class="dot" id="dotBody"></span>Signer found</span>
+      <span><span class="dot" id="dotLeft"></span>Left hand</span>
+      <span><span class="dot" id="dotRight"></span>Right hand</span>
+      <span id="fps">– fps</span>
+      <span id="server">server: checking…</span>
+    </div>
+    <p class="hint">Works best when the signer's tile is big (pin or spotlight them in the call) and their head, shoulders and both hands are visible. Only hand and body points go to the local server, never the video.</p>
+  </section>
+
+  <section class="card">
+    <div id="captionBox">
+      <div class="state" id="state">Waiting for a signer…</div>
+      <div class="live" id="captionText"></div>
+      <div class="guess" id="captionGuess"></div>
+    </div>
+    <div class="row">
+      <button id="popout">Pop out captions</button>
+      <button id="clear">Clear</button>
+      <button id="copy">Copy transcript</button>
+      <label class="inline">Confidence
+        <select id="threshold"><option value="0.8">80%</option><option value="0.9" selected>90%</option><option value="0.95">95%</option></select>
+      </label>
+    </div>
+    <p class="hint">Pop out puts the captions in a small window that floats above the call.</p>
+    <h2>Transcript</h2>
+    <div class="transcript" id="transcript"></div>
+    <h2>Model is considering</h2>
+    <div id="liveTop"></div>
+    <h2>Signs it can recognise (263)</h2>
+    <input type="search" id="search" placeholder="Search, e.g. thank, doctor, hello…" />
+    <div class="signs" id="signs"></div>
+    <p class="hint">It recognises single signs from this list, not full ISL sentences.</p>
+    <p class="err" id="err"></p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const err = (m) => { $("err").textContent = m || ""; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const preview = $("preview"), pctx = preview.getContext("2d");
+const crop = document.createElement("canvas"), cctx = crop.getContext("2d");
+const video = document.createElement("video"); video.muted = true; video.playsInline = true;
+
+let stream = null, region = null, selecting = false, running = false, holistic = null, lastFrame = null;
+let lastT = 0, fpsEMA = 0;
+const setStep = (n) => [1, 2, 3].forEach((i) => { $("s" + i).className = "step" + (i === n ? " on" : i < n ? " done" : ""); });
+
+// ---------- MediaPipe Holistic ----------
+const pts = (lm, n) => lm ? lm.map((p) => [p.x, p.y]) : Array.from({ length: n }, () => [0, 0]);
+const toFrame = (r) => [...pts(r.poseLandmarks?.slice(0, 33), 33), ...pts(r.leftHandLandmarks, 21), ...pts(r.rightHandLandmarks, 21)];
+let lastResults = null, resolveSend = null;
+function makeHolistic() {
+  holistic = new Holistic({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/${f}` });
+  holistic.setOptions({ modelComplexity: +$("complexity").value, smoothLandmarks: true, refineFaceLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  holistic.onResults((r) => { lastResults = r; });
+  // load the tracking models now, so the first seconds of signing aren't lost
+  const blank = document.createElement("canvas"); blank.width = blank.height = 64;
+  window.__warm = holistic.send({ image: blank }).then(() => true);
+}
+$("complexity").addEventListener("change", () => holistic && holistic.setOptions({ modelComplexity: +$("complexity").value }));
+
+// ---------- preview + box selection ----------
+const PREVIEW_W = 900;
+function drawPreview(src, w, h) {
+  const scale = Math.min(1, PREVIEW_W / w);
+  if (preview.width !== Math.round(w * scale)) { preview.width = Math.round(w * scale); preview.height = Math.round(h * scale); }
+  pctx.drawImage(src, 0, 0, preview.width, preview.height);
+  const r = selecting && drag ? drag : region;
+  if (r) {
+    const [x, y, rw, rh] = [r.x * preview.width, r.y * preview.height, r.w * preview.width, r.h * preview.height];
+    pctx.fillStyle = "rgba(0,0,0,.45)";
+    pctx.fillRect(0, 0, preview.width, y); pctx.fillRect(0, y + rh, preview.width, preview.height - y - rh);
+    pctx.fillRect(0, y, x, rh); pctx.fillRect(x + rw, y, preview.width - x - rw, rh);
+    pctx.strokeStyle = "#7ee0a8"; pctx.lineWidth = 3; pctx.strokeRect(x, y, rw, rh);
+  }
+  if (region && lastResults && !selecting) drawSkeleton(lastResults);
+}
+const HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const ARMS = [[11,12],[11,13],[13,15],[12,14],[14,16]];
+function drawSkeleton(r) {
+  const map = (p) => [(region.x + p.x * region.w) * preview.width, (region.y + p.y * region.h) * preview.height];
+  const lines = (lm, edges, color) => {
+    if (!lm) return; pctx.strokeStyle = color; pctx.lineWidth = 2;
+    for (const [a, b] of edges) { const [x1, y1] = map(lm[a]), [x2, y2] = map(lm[b]); pctx.beginPath(); pctx.moveTo(x1, y1); pctx.lineTo(x2, y2); pctx.stroke(); }
+  };
+  lines(r.poseLandmarks, ARMS, "rgba(255,255,255,.85)");
+  lines(r.leftHandLandmarks, HAND, "#7ee0a8");
+  lines(r.rightHandLandmarks, HAND, "#ffc86b");
+}
+let drag = null, dragStart = null;
+const pos = (e) => { const b = preview.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; };
+preview.addEventListener("pointerdown", (e) => { if (!selecting) return; dragStart = pos(e); drag = null; preview.setPointerCapture(e.pointerId); });
+preview.addEventListener("pointermove", (e) => {
+  if (!selecting || !dragStart) return;
+  const [x, y] = pos(e);
+  drag = { x: Math.min(x, dragStart[0]), y: Math.min(y, dragStart[1]), w: Math.abs(x - dragStart[0]), h: Math.abs(y - dragStart[1]) };
+});
+preview.addEventListener("pointerup", () => {
+  if (!selecting || !drag) return;
+  dragStart = null;
+  if (drag.w < 0.05 || drag.h < 0.05) { drag = null; return; }
+  setRegion(drag);
+});
+function setRegion(r) {
+  region = r; drag = null; selecting = false;
+  $("hintbar").hidden = true; $("reselect").disabled = false;
+  resetCaptions(); setStep(3);
+  $("state").textContent = "Watching the box for signing…";
+}
+function startSelecting() {
+  selecting = true; region = null; $("hintbar").hidden = false; setStep(2);
+  $("state").textContent = "Draw a box around the signer on the left.";
+}
+$("reselect").addEventListener("click", startSelecting);
+
+// ---------- frame pump ----------
+// MediaStreamTrackProcessor keeps delivering frames even while this tab is in
+// the background (you'll be looking at the call), unlike requestAnimationFrame.
+async function pump(track) {
+  running = true;
+  if ("MediaStreamTrackProcessor" in window) {
+    const reader = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader();
+    while (running) {
+      const { value: frame, done } = await reader.read();
+      if (done) break;
+      try { await handleFrame(frame, frame.displayWidth, frame.displayHeight, frame.timestamp / 1000); }
+      finally { frame.close(); }
+    }
+    reader.releaseLock();
+  } else {
+    video.srcObject = new MediaStream([track]); await video.play();
+    while (running) { await handleFrame(video, video.videoWidth, video.videoHeight, performance.now()); await sleep(30); }
+  }
+}
+let lastPreview = 0;
+async function handleFrame(src, w, h, t) {
+  if (!w || !h) return;
+  const now = performance.now();
+  if (!document.hidden && now - lastPreview > 66) { drawPreview(src, w, h); lastPreview = now; }
+  if (!region) return;
+  // crop the signer's box (keep up to 1280px on the long side)
+  const sx = region.x * w, sy = region.y * h, sw = region.w * w, sh = region.h * h;
+  const k = Math.min(1, 1280 / Math.max(sw, sh));
+  // The models were trained on 16:9 video, so put the box contents in the middle
+  // of a black 16:9 canvas; stretching a tall box changes hand shapes and the
+  // model sees different signs.
+  const bw = Math.round(sw * k), bh = Math.round(sh * k);
+  const cw = Math.max(bw, Math.round(bh * 16 / 9)), ch = Math.max(bh, Math.round(cw * 9 / 16));
+  if (crop.width !== cw || crop.height !== ch) { crop.width = cw; crop.height = ch; }
+  cctx.fillStyle = "#000"; cctx.fillRect(0, 0, cw, ch);
+  cctx.drawImage(src, sx, sy, sw, sh, (cw - bw) / 2, (ch - bh) / 2, bw, bh);
+  lastResults = null;
+  await holistic.send({ image: crop });
+  const r = lastResults;
+  if (!r) return;
+  if (lastT) fpsEMA = fpsEMA ? fpsEMA * 0.9 + (1000 / (now - lastT)) * 0.1 : 1000 / (now - lastT);
+  lastT = now;
+  $("fps").textContent = `${fpsEMA.toFixed(0)} fps`;
+  $("dotBody").classList.toggle("on", !!r.poseLandmarks);
+  $("dotLeft").classList.toggle("on", !!r.leftHandLandmarks);
+  $("dotRight").classList.toggle("on", !!r.rightHandLandmarks);
+  feed({ kps: toFrame(r), t, hands: !!(r.leftHandLandmarks || r.rightHandLandmarks), body: !!r.poseLandmarks });
+}
+
+async function start(newStream, label) {
+  err();
+  if (!holistic) makeHolistic();
+  stop();
+  stream = newStream;
+  const track = stream.getVideoTracks()[0];
+  track.addEventListener("ended", () => { stop(); setStep(1); setState("Screen sharing ended. Click Share screen to start again."); });
+  $("msg").hidden = true; preview.hidden = false;
+  $("share").textContent = "Share something else"; $("stop").disabled = false;
+  $("state").textContent = "Loading hand tracker…";
+  pump(track).catch((e) => err("Video error: " + e.message));
+  startSelecting();
+}
+function stop() {
+  running = false;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; region = null;
+  $("stop").disabled = true; $("reselect").disabled = true; $("hintbar").hidden = true;
+}
+$("stop").addEventListener("click", () => { stop(); setStep(1); $("state").textContent = "Stopped."; });
+$("share").addEventListener("click", async () => {
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, preferCurrentTab: false, selfBrowserSurface: "exclude", surfaceSwitching: "include" });
+    start(s, "screen");
+  } catch (e) { if (e.name !== "NotAllowedError") err("Couldn't share the screen: " + e.message); }
+});
+
+// A local video file works too (handy for testing): /?video=<name> or drag-drop
+async function startFromVideoURL(url) {
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.src = url; v.loop = false; v.crossOrigin = "anonymous";
+  await v.play();
+  window.__testVideo = v;
+  if (new URLSearchParams(location.search).has("wait")) { v.pause(); v.currentTime = 0; } // tests start playback themselves
+  start(v.captureStream(), "file");
+}
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith("video")) startFromVideoURL(URL.createObjectURL(f)); });
+
+// ---------- server ----------
+async function predict(fs, top = 3) {
+  const res = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ frames: fs.map((f) => f.kps), t: fs.map((f) => f.t), top }) });
+  const j = await res.json();
+  if (!res.ok) throw new Error(j.error || res.statusText);
+  return j;
+}
+fetch("/signs").then((r) => r.json()).then(({ signs }) => {
+  $("server").textContent = "server: ready ✓";
+  const box = $("signs");
+  const render = (q) => { box.textContent = ""; signs.filter((s) => s.toLowerCase().includes(q.toLowerCase())).forEach((s) => box.append(Object.assign(document.createElement("span"), { textContent: s }))); };
+  render(""); $("search").addEventListener("input", (e) => render(e.target.value));
+}).catch(() => { $("server").textContent = "server: not reachable ✗"; err("The sign server isn't running. See sign-server/README.md."); });
+
+// ---------- continuous captions ----------
+// Keep the last 2 s of keypoints, ask the model every 0.3 s. A word is shown
+// once it wins 3 checks in a row above the confidence setting. The same word
+// can appear again only after a check where something else (or nothing) won.
+const WINDOW_MS = 2000, STEP_MS = 300, WINS_NEEDED = 3;
+let buffer = [], lastCheck = 0, pending = false, lastWinner = null, streak = 0, lastEmitted = null, brokeSinceEmit = true, words = [];
+function resetCaptions() { buffer = []; lastWinner = null; streak = 0; lastEmitted = null; brokeSinceEmit = true; }
+function feed(f) {
+  if (buffer.length && f.t < buffer[buffer.length - 1].t) { buffer = []; lastCheck = 0; } // clock jumped back
+  buffer.push(f);
+  while (buffer.length && f.t - buffer[0].t > WINDOW_MS) buffer.shift();
+  if (pending || f.t - lastCheck < STEP_MS || buffer.length < 8) return;
+  lastCheck = f.t;
+  const handShare = buffer.filter((x) => x.hands).length / buffer.length;
+  if (!f.body) { setState("Can't see a person in the box. Redraw it around the signer."); lastWinner = null; streak = 0; brokeSinceEmit = true; return; }
+  if (handShare < 0.5) { setState("Signer found · waiting for hands…"); lastWinner = null; streak = 0; brokeSinceEmit = true; $("captionGuess").textContent = ""; return; }
+  // Standing still with hands down isn't a sign: the model would still guess one.
+  const m = motion(buffer);
+  window.__mlog?.push([+(window.__testVideo?.currentTime ?? 0).toFixed(1), +m.toFixed(2)]);
+  if (m < MIN_MOTION) { setState("Signer found · waiting for signing…"); lastWinner = null; streak = 0; brokeSinceEmit = true; $("captionGuess").textContent = ""; return; }
+  setState("Reading signs…");
+  pending = true;
+  predict(buffer.slice(), 3).then((r) => {
+    showTop(r.top);
+    const [sign, p] = r.top[0];
+    const th = +$("threshold").value;
+    $("captionGuess").textContent = p >= 0.5 && p < th ? `${sign}?` : "";
+    streak = p >= th ? (sign === lastWinner ? streak + 1 : 1) : 0;
+    if (streak >= WINS_NEEDED && (sign !== lastEmitted || brokeSinceEmit)) emit(sign);
+    if (!(p >= th && sign === lastEmitted)) brokeSinceEmit = true;
+    lastWinner = p >= th ? sign : null;
+  }).catch((e) => err(e.message)).finally(() => (pending = false));
+}
+// How far the wrists travel in the window, in shoulder-widths.
+const MIN_MOTION = 0.5;
+function motion(buf) {
+  let best = 0;
+  for (const w of [15, 16]) {
+    const xs = [], ys = [];
+    let sw = 0, n = 0;
+    for (const f of buf) {
+      const k = f.kps;
+      if (!k[11][0] || !k[12][0]) continue;
+      sw += Math.hypot(k[11][0] - k[12][0], k[11][1] - k[12][1]); n++;
+      xs.push(k[w][0]); ys.push(k[w][1]);
+    }
+    if (n < 4) continue;
+    sw /= n;
+    const range = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / sw;
+    best = Math.max(best, range);
+  }
+  return best;
+}
+function setState(s) { $("state").textContent = s; if (pip) pip.document.getElementById("pstate").textContent = s; }
+function emit(sign) {
+  lastEmitted = sign; brokeSinceEmit = false;
+  words.push(sign);
+  const text = words.slice(-8).join(" · ");
+  $("captionText").textContent = text;
+  if (pip) pip.document.getElementById("ptext").textContent = text;
+  const row = document.createElement("div");
+  row.innerHTML = `<time>${new Date().toLocaleTimeString()}</time><span></span>`;
+  row.lastChild.textContent = sign;
+  $("transcript").prepend(row);
+}
+function showTop(top) {
+  const el = $("liveTop"); el.textContent = "";
+  for (const [sign, p] of top) {
+    const row = document.createElement("div"); row.className = "result";
+    row.innerHTML = `<span></span><div class="bar"><div style="width:${(p * 100).toFixed(1)}%"></div></div><span class="p">${Math.round(p * 100)}%</span>`;
+    row.firstChild.textContent = sign; el.append(row);
+  }
+}
+$("clear").addEventListener("click", () => { words = []; $("captionText").textContent = ""; $("transcript").textContent = ""; if (pip) pip.document.getElementById("ptext").textContent = ""; resetCaptions(); });
+$("copy").addEventListener("click", () => navigator.clipboard.writeText([...$("transcript").children].reverse().map((d) => d.textContent).join("\n")));
+
+// ---------- floating caption window (Document Picture-in-Picture) ----------
+let pip = null;
+$("popout").addEventListener("click", async () => {
+  if (!("documentPictureInPicture" in window)) return err("Floating captions need Chrome 116 or newer.");
+  if (pip) { pip.close(); return; }
+  pip = await documentPictureInPicture.requestWindow({ width: 560, height: 150 });
+  pip.document.body.innerHTML = `<style>body{margin:0;background:#111;color:#fff;font:600 26px/1.3 system-ui,sans-serif;padding:12px 16px}#pstate{color:#7ee0a8;font:500 12px system-ui;margin-bottom:4px}</style><div id="pstate"></div><div id="ptext"></div>`;
+  pip.document.getElementById("ptext").textContent = $("captionText").textContent;
+  pip.document.getElementById("pstate").textContent = $("state").textContent;
+  $("popout").textContent = "Close floating captions";
+  pip.addEventListener("pagehide", () => { pip = null; $("popout").textContent = "Pop out captions"; });
+});
+
+const qv = new URLSearchParams(location.search).get("video");
+if (qv) startFromVideoURL("/video/" + encodeURIComponent(qv));
+window.__setRegion = setRegion; // for automated tests
+window.__words = () => words;
+window.__buf = () => buffer;
+</script>
+</body>
+</html>

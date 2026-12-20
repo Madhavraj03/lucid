@@ -1,0 +1,19 @@
+{
+  "name": "lucid",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs",
+    "train": "python3 -I training/train_cls.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@mediapipe/holistic": "^0.5.1675471629",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}

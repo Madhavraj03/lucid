@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Lucid settings</title>
+  <style>
+    body { margin: 0; background: #fbfaf6; color: #1d2b24; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 620px; margin: 48px auto; padding: 0 24px; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    .sub { color: #66746d; margin: 0 0 28px; }
+    .card { background: #fff; border: 1px solid #e3e8e4; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type=password] { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1.5px solid #d6ddd8; border-radius: 10px; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    button { font: inherit; border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; background: #4f8a6a; color: #fff; font-weight: 600; }
+    button.ghost { background: #fff; color: #1d2b24; border: 1.5px solid #d6ddd8; }
+    .hint { font-size: 14px; color: #66746d; }
+    #status { font-size: 14px; margin-top: 10px; min-height: 1.4em; }
+    ul { padding-left: 1.2em; } li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lucid settings</h1>
+    <p class="sub">Lucid adapts web pages for ADHD, dyslexic and autistic readers.</p>
+
+    <div class="card">
+      <label for="key">Anthropic API key (optional)</label>
+      <input id="key" type="password" autocomplete="off" placeholder="sk-ant-…" />
+      <div class="row">
+        <button id="save">Save</button>
+        <button id="clear" class="ghost">Remove key</button>
+      </div>
+      <div id="status" role="status"></div>
+      <p class="hint">With a key, the Simplifier, Literal-Language and Summary agents use Claude. The key is stored only in this browser's extension storage and is sent only to api.anthropic.com. Without a key, Lucid still works fully on-device using its built-in dictionaries and extractive summaries.</p>
+    </div>
+
+    <div class="card">
+      <strong>What gets sent when AI is on</strong>
+      <ul class="hint">
+        <li>The text of up to 30 paragraphs of the article you choose to adapt, and its title.</li>
+        <li>Nothing is sent for pages you don't adapt, and nothing at all without a key.</li>
+      </ul>
+    </div>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

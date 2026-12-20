@@ -1,0 +1,105 @@
+/* Lucid — every rule is scoped to a lucid-* class, so nothing changes until
+   an agent adds that class. */
+
+/* ---------- Declutter ---------- */
+.lucid-hidden { display: none !important; }
+.lucid-collapsed { display: none !important; }
+
+/* ---------- Motion ---------- */
+.lucid-still, .lucid-still * { animation-play-state: paused !important; }
+.lucid-freeze-src { display: none !important; }
+canvas.lucid-frozen { cursor: pointer; max-width: 100%; height: auto; outline: 2px dashed #b9b2a3; outline-offset: 2px; }
+html.lucid-calm *, html.lucid-calm *::before, html.lucid-calm *::after {
+  animation-duration: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: 0s !important; scroll-behavior: auto !important;
+}
+
+/* ---------- Typography (dyslexia-friendly, BDA style guide) ---------- */
+.lucid-typo :is(p, li, dd, blockquote, td, figcaption):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) {
+  font-family: "Lexend", "Atkinson Hyperlegible", Verdana, Tahoma, "Trebuchet MS", sans-serif !important;
+  text-align: left !important; font-style: normal !important; hyphens: none !important;
+  max-width: 68ch;
+}
+.lucid-typo :is(h1, h2, h3, h4):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { font-family: "Lexend", Verdana, Tahoma, sans-serif !important; font-style: normal !important; line-height: 1.35 !important; }
+.lucid-typo :is(em, i, cite):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { font-style: normal !important; font-weight: 600 !important; }
+.lucid-typo-1 :is(p, li, dd, blockquote):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { font-size: max(1em, 17px) !important; line-height: 1.6 !important; letter-spacing: 0.02em !important; word-spacing: 0.06em !important; }
+.lucid-typo-2 :is(p, li, dd, blockquote):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { font-size: max(1.05em, 18px) !important; line-height: 1.8 !important; letter-spacing: 0.035em !important; word-spacing: 0.12em !important; margin-bottom: 1.1em !important; }
+.lucid-typo-3 :is(p, li, dd, blockquote):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { font-size: max(1.15em, 20px) !important; line-height: 2 !important; letter-spacing: 0.05em !important; word-spacing: 0.18em !important; margin-bottom: 1.3em !important; max-width: 60ch; }
+
+/* ---------- Palette ---------- */
+html.lucid-pal-cream body { background: #fbf7ee !important; }
+html.lucid-pal-cream .lucid-typo, html.lucid-pal-cream.lucid-pal-l3 body * { color: #2b2b2b; }
+html.lucid-pal-cream.lucid-pal-l2 :is(p, li, dd):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { color: #2b2b2b !important; }
+html.lucid-pal-muted body { background: #f4f3ef !important; }
+html.lucid-pal-muted.lucid-pal-l1 body > *:not(.lucid-ui) { filter: saturate(0.75); }
+html.lucid-pal-muted.lucid-pal-l2 body > *:not(.lucid-ui) { filter: saturate(0.5) contrast(0.95); }
+html.lucid-pal-muted.lucid-pal-l3 body > *:not(.lucid-ui) { filter: saturate(0.25) contrast(0.92); }
+html.lucid-pal-muted :is(p, li, dd):not(.lucid-ui *, nav *, [role=navigation] *, header *, footer *, menu *, table *) { color: #333 !important; }
+
+/* ---------- Simplified / chunked text ---------- */
+.lucid-simplified { border-left: 3px solid #9bbfa7 !important; padding-left: 0.7em !important; }
+.lucid-links { display: block; font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
+.lucid-chunk + .lucid-chunk { margin-top: 0.9em !important; }
+
+/* ---------- Literal-language explanations ---------- */
+.lucid-literal { text-decoration: underline dotted #6a8caf 2px !important; text-underline-offset: 3px; cursor: help; position: relative; }
+.lucid-literal:hover::after, .lucid-literal:focus::after {
+  content: "Means: " attr(data-meaning);
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 2147483646;
+  width: max-content; max-width: 280px; white-space: normal;
+  background: #1f2a37; color: #fff !important; font: 500 14px/1.4 system-ui, sans-serif !important;
+  letter-spacing: normal !important; word-spacing: normal !important;
+  padding: 8px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.2);
+}
+
+/* ---------- Focus anchors ---------- */
+b.lucid-anchor { font-weight: 700 !important; }
+
+/* ---------- Summary card ---------- */
+.lucid-card {
+  all: initial; display: block; box-sizing: border-box; margin: 0 0 1.5em; padding: 16px 18px;
+  background: #ffffff; border: 1px solid #d9e2dc; border-left: 5px solid #4f8a6a; border-radius: 10px;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2b24; max-width: 72ch;
+}
+.lucid-card * { font: inherit; color: inherit; letter-spacing: normal !important; word-spacing: normal !important; }
+.lucid-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.lucid-card-head strong { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .04em !important; color: #2f6b4c; }
+.lucid-card-meta { font-size: 13px; color: #61706a; }
+.lucid-card .lucid-tldr { margin: 0 0 6px; font-weight: 600; font-size: 17px; }
+.lucid-card ul { margin: 0; padding-left: 1.2em; }
+.lucid-card li { margin: 2px 0; }
+
+/* ---------- Reading guide ---------- */
+.lucid-ruler {
+  position: fixed; left: 0; right: 0; top: 0; height: 44px; pointer-events: none; z-index: 2147483645;
+  background: rgba(255, 236, 160, 0.28); border-top: 1px solid rgba(200, 170, 60, .5); border-bottom: 1px solid rgba(200, 170, 60, .5);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.12);
+}
+.lucid-focus-mode :is(p, li, h1, h2, h3, h4, blockquote, figure, .lucid-card) { transition: opacity .15s ease; }
+.lucid-focus-1 :is(p, li, h1, h2, h3, h4, blockquote, figure, .lucid-card):not(.lucid-focused):not(.lucid-card *) { opacity: 0.6; }
+.lucid-focus-2 :is(p, li, h1, h2, h3, h4, blockquote, figure, .lucid-card):not(.lucid-focused):not(.lucid-card *) { opacity: 0.38; }
+.lucid-focus-3 :is(p, li, h1, h2, h3, h4, blockquote, figure, .lucid-card):not(.lucid-focused):not(.lucid-card *) { opacity: 0.22; }
+.lucid-focus-mode li.lucid-focused, .lucid-focus-mode :is(ul, ol):has(.lucid-focused) > li { opacity: 1; }
+
+/* ---------- Progress + outline ---------- */
+.lucid-progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 2147483647; background: rgba(0,0,0,.06); }
+.lucid-progress-fill { height: 100%; width: 0; background: #4f8a6a; }
+.lucid-outline {
+  all: initial; position: fixed; right: 16px; top: 72px; z-index: 2147483646; box-sizing: border-box;
+  width: 240px; max-height: 60vh; overflow: auto; padding: 12px 14px;
+  background: rgba(255,255,255,.97); border: 1px solid #d9e2dc; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2b24;
+}
+.lucid-outline * { font: inherit; color: inherit; letter-spacing: normal !important; }
+.lucid-outline-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.lucid-outline-head strong { font-weight: 700; }
+.lucid-outline-toggle { all: unset; cursor: pointer; width: 22px; text-align: center; border-radius: 6px; font-weight: 700 !important; }
+.lucid-outline-toggle:hover { background: #eef3ef; }
+.lucid-outline ol { list-style: none; margin: 0; padding: 0; }
+.lucid-outline li { margin: 3px 0; }
+.lucid-outline li.lucid-h3 { padding-left: 12px; }
+.lucid-outline a { text-decoration: none; color: #2f5d8a; cursor: pointer; }
+.lucid-outline a:hover { text-decoration: underline; }
+.lucid-outline-left { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e6ece8; color: #61706a; font-size: 13px; }
+.lucid-outline .lucid-muted { color: #61706a; margin: 0; }
+.lucid-outline.lucid-min ol, .lucid-outline.lucid-min .lucid-muted, .lucid-outline.lucid-min .lucid-outline-left { display: none; }

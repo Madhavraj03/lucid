@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lucid · Sign captions</title>
+<link rel="stylesheet" href="sign.css" />
+<script src="mediapipe/holistic.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../icons/48.png" alt="" /><span>Sign captions</span></div>
+  <select id="lang" aria-label="Sign language">
+    <option value="asl">ASL · American (2000 words)</option>
+    <option value="isl">ISL · Indian (263 words)</option>
+  </select>
+</header>
+
+<div class="steps">
+  <span class="step on" id="s1">1 · Capture</span>
+  <span class="step" id="s2">2 · Box the signer</span>
+  <span class="step" id="s3">3 · Captions</span>
+</div>
+
+<div class="stage">
+  <div class="msg" id="msg">Starting capture of the tab…</div>
+  <canvas id="preview" hidden></canvas>
+  <div class="hintbar" id="hintbar" hidden>Drag a box around the person who is signing</div>
+</div>
+
+<div class="row">
+  <button id="reselect" disabled>Redraw box</button>
+  <button id="pick">Capture another window</button>
+  <button id="stop" disabled>Stop</button>
+</div>
+<div class="status">
+  <span><span class="dot" id="dotBody"></span>Signer</span>
+  <span><span class="dot" id="dotLeft"></span>Left hand</span>
+  <span><span class="dot" id="dotRight"></span>Right hand</span>
+  <span id="fps">– fps</span>
+  <span id="server">server: checking…</span>
+</div>
+
+<div id="captionBox">
+  <div class="state" id="state">Waiting…</div>
+  <div class="live" id="captionText"></div>
+  <div class="guess" id="captionGuess"></div>
+</div>
+<div class="row">
+  <label class="inline"><input type="checkbox" id="onPage" checked /> Show captions on the call page</label>
+  <button id="clear">Clear</button>
+  <button id="copy">Copy</button>
+</div>
+
+<details>
+  <summary>Transcript &amp; what the model sees</summary>
+  <div class="transcript" id="transcript"></div>
+  <div id="liveTop"></div>
+  <label class="inline">Confidence
+    <select id="threshold"><option value="0.3">30%</option><option value="0.5" selected>50%</option><option value="0.7">70%</option><option value="0.9">90%</option></select>
+  </label>
+</details>
+<details>
+  <summary>Signs it can recognise</summary>
+  <input type="search" id="search" placeholder="Search, e.g. thank, hello, doctor…" />
+  <div class="signs" id="signs"></div>
+</details>
+<p class="hint">Pick the language the person is signing: ASL and ISL are different languages. Pin or spotlight the signer so their tile is big. Recognises single signs, not full sentences. Hand points go only to the Lucid sign server on this computer.</p>
+<p class="err" id="err"></p>
+<script src="sign.js"></script>
+</body>
+</html>

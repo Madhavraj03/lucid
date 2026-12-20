@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Lucid</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="../icons/48.png" alt="" /><span>Lucid</span></div>
+    <button id="settings" class="icon" title="Settings" aria-label="Settings">⚙</button>
+  </header>
+
+  <section class="score" aria-live="polite">
+    <div class="score-row">
+      <div>
+        <div class="label">Cognitive load of this page</div>
+        <div id="scoreText" class="score-text">Measuring…</div>
+      </div>
+      <div id="scoreNum" class="score-num">–</div>
+    </div>
+    <div class="meter"><div id="meterBefore" class="meter-fill"></div><div id="meterAfter" class="meter-after"></div></div>
+    <div id="drivers" class="drivers"></div>
+  </section>
+
+  <section>
+    <div class="label">I read best with support for</div>
+    <div class="chips" role="group" aria-label="Profiles">
+      <button class="chip" data-profile="adhd" aria-pressed="false"><b>ADHD</b><small>focus &amp; fewer distractions</small></button>
+      <button class="chip" data-profile="dyslexia" aria-pressed="false"><b>Dyslexia</b><small>easier-to-read text</small></button>
+      <button class="chip" data-profile="autism" aria-pressed="false"><b>Autism</b><small>calm, literal, predictable</small></button>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">Strength</div>
+    <div class="seg" role="radiogroup" aria-label="Strength">
+      <button data-intensity="1" role="radio">Gentle</button>
+      <button data-intensity="2" role="radio">Balanced</button>
+      <button data-intensity="3" role="radio">Strong</button>
+    </div>
+  </section>
+
+  <section class="toggles">
+    <label><input type="checkbox" id="useAI" /> <span>AI rewriting &amp; summaries <em id="aiStatus"></em></span></label>
+    <label><input type="checkbox" id="focusAnchor" /> <span>Bold word starts (focus anchors)</span></label>
+    <label><input type="checkbox" id="autoAdapt" /> <span>Adapt every page automatically</span></label>
+  </section>
+
+  <div class="actions">
+    <button id="run" class="primary">Adapt this page</button>
+    <button id="restore" class="ghost" disabled>Restore original</button>
+  </div>
+  <p id="message" class="message" role="status"></p>
+
+  <section class="sign">
+    <div class="label">Sign language</div>
+    <button id="signBtn" class="sign-btn">🤟 <span><b>Caption a signer on this tab</b><small>Live captions for someone signing (ASL or ISL) on a video call or video</small></span></button>
+  </section>
+
+  <section id="report" class="report" hidden>
+    <div class="label">Agent pipeline <span id="totalMs" class="muted"></span></div>
+    <div id="trace"></div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

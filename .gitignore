@@ -1,0 +1,24 @@
+# dependencies and build output (rebuild with: npm install && npm run build)
+node_modules/
+dist/
+
+# sign server local setup (see sign-server/README.md)
+sign-server/venv/
+sign-server/ckpt/
+sign-server/OpenHands/
+__pycache__/
+
+# saved copies of third-party websites used for local testing (recreate with test/snapshot-site.mjs)
+test/sites/
+test/harness.html
+test/harness-auto.html
+
+# large or personal files
+media/*.mp4
+media/src/
+media/video/
+sign-test-videos/
+beachhack/
+DEVFOLIO.md
+.DS_Store
+test/inject.js
